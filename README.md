@@ -1,4 +1,4 @@
-# Call Analysis Module
+# Conversation Analytics Pipeline
 
 A full-stack **FastAPI pipeline orchestrator and operations dashboard** that chains call-log ingestion, speaker diarization, automated LLM post-call analysis, and final workbook generation into one observable, fault-tolerant workflow.
 
