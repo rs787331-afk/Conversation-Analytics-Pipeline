@@ -1,0 +1,38 @@
+# Secrets: only templates are tracked
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Run artifacts and logs (may contain call data)
+runs/
+runs_*/
+dev_runs/
+logs/
+
+# Data files: call logs, transcripts, exports
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.tsv
+*.parquet
+~$*
+
+# Databases
+*.db
+*.db-*
+*.sqlite*
+
+# IDE & OS files
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db

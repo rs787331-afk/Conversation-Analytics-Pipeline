@@ -1,0 +1,20 @@
+services:
+  call-analysis-module:
+    build: .
+    container_name: call-analysis-module
+    ports:
+      - "3007:3007"
+    env_file: .env
+    environment:
+      # Inside the container, sibling host services are reached via host.docker.internal.
+      DATA_PORTAL_URL: http://host.docker.internal:3004
+      DIARIZATION_URL: http://host.docker.internal:3003
+      RUNS_DIR: /data/runs
+      POST_CALL_PREP_DIR: /prep
+      POST_CALL_PREP_PYTHON: /usr/local/bin/python
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./runs:/data/runs
+      - ${POST_CALL_PREP_DIR:-./post_call_prep}:/prep:ro
+    restart: unless-stopped

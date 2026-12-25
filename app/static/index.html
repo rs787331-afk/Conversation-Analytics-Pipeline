@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Call analysis</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Pick the theme before the first paint: the saved choice, else the system setting.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("cam-theme"); } catch (e) { /* storage blocked */ }
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M7 12h10"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.5 2.5 4.9-5"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/></symbol>
+    <symbol id="i-pending" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3.2"/></symbol>
+    <symbol id="i-running" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c.9-3.3 3.7-5.5 7-5.5s6.1 2.2 7 5.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.6L3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17v.1"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.9v.1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.5v10m0 0l-4-4m4 4l4-4M5 19h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V5m0 0L8 9m4-4l4 4M5 19h14"/></symbol>
+    <symbol id="i-retry" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-8-8c2.2 0 4.3.9 5.9 2.4L20 8.5"/><path d="M20 4v4.5h-4.5"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6.5" rx="6.5" ry="2.5"/><path d="M5.5 6.5v11c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-11M5.5 12c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5"/></symbol>
+    <symbol id="i-file-up" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M12 17.5v-6m0 0l-2.5 2.5m2.5-2.5l2.5 2.5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v1.8M12 19.2V21M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M3 12h1.8M19.2 12H21M5.6 18.4l1.3-1.3M17.1 6.9l1.3-1.3"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.5 6.5l5.5 5.5-5.5 5.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></symbol>
+  </svg>
+
+  <div class="shell" id="shell">
+    <aside class="rail" id="rail" aria-label="Navigation">
+      <div class="rail-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Call analysis</span>
+      </div>
+
+      <nav class="rail-nav" aria-label="Main">
+        <a href="#new" id="nav-new" class="nav-item" aria-current="page">
+          <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>New run
+        </a>
+      </nav>
+
+      <div class="rail-group-head">
+        <span id="h-runs">Runs</span>
+        <span id="needs-badge" class="needs-badge" hidden></span>
+        <span id="run-count" class="rail-count"></span>
+      </div>
+      <ul id="run-list" class="run-list" aria-labelledby="h-runs">
+        <li class="run-skel" aria-hidden="true"><span class="skel w70"></span><span class="skel w50"></span></li>
+        <li class="run-skel" aria-hidden="true"><span class="skel w60"></span><span class="skel w40"></span></li>
+        <li class="run-skel" aria-hidden="true"><span class="skel w70"></span><span class="skel w50"></span></li>
+      </ul>
+
+      <div class="rail-foot">
+        <div class="rail-foot-head">Services</div>
+        <ul id="health" class="health" aria-label="Service status">
+          <li class="svc"><span class="skel w60"></span></li>
+        </ul>
+        <button id="theme-btn" class="nav-item theme-btn" type="button">
+          <svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span>Dark theme</span>
+        </button>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button id="menu-btn" class="btn ghost icon menu-btn" type="button" aria-label="Open navigation" aria-expanded="false">
+          <svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <ol>
+            <li><a href="#new">Call analysis</a></li>
+            <li id="crumb-page" aria-current="page">New run</li>
+          </ol>
+        </nav>
+        <div id="top-rail" class="steprail sm" role="group" aria-label="Run steps" hidden></div>
+      </header>
+
+      <main class="page" id="page">
+        <!-- New run -->
+        <section id="new-view" aria-labelledby="new-title">
+          <div class="page-head">
+            <div>
+              <h1 id="new-title">New run</h1>
+              <p class="page-context">Pulls call logs, diarizes the recordings, runs the LLM analysis on PowerApps (or waits for your file), then builds the Post Call Analysis file.</p>
+            </div>
+          </div>
+          <div id="svc-strip" class="strip" hidden></div>
+
+          <div class="grid">
+            <section class="panel span-7" aria-labelledby="form-title">
+              <div class="panel-head"><h2 id="form-title">Run settings</h2></div>
+              <form id="run-form" class="panel-body form">
+                <div class="field" id="source-field">
+                  <span class="label" id="source-label">Source</span>
+                  <div class="segmented" role="radiogroup" aria-labelledby="source-label">
+                    <label><input type="radio" name="source" value="portal" checked><span>Data Portal</span></label>
+                    <label><input type="radio" name="source" value="upload"><span>Upload a file</span></label>
+                  </div>
+                </div>
+
+                <div id="portal-fields" class="field-group">
+                  <label class="field"><span class="label">Campaign</span>
+                    <span class="select-wrap">
+                      <select class="input" name="campaign" id="campaign"></select>
+                      <svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg>
+                    </span>
+                  </label>
+                  <div class="field-row">
+                    <label class="field"><span class="label">From</span>
+                      <input class="input" type="datetime-local" name="date_from" id="date_from" required>
+                    </label>
+                    <label class="field"><span class="label">To <span class="hint">leave empty for now</span></span>
+                      <input class="input" type="datetime-local" name="date_to" id="date_to">
+                    </label>
+                  </div>
+                  <p class="note">
+                    <svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>
+                    <span>Times use the dialer's IST clock. One US calling day runs from about 18:00 IST to 07:00 IST the next morning,
+                    so for Monday 7 Dec enter 7 Dec 12:00 to 8 Dec 12:00.</span>
+                  </p>
+                </div>
+
+                <div id="upload-fields" class="field-group" hidden>
+                  <label class="drop" id="logs-well">
+                    <input type="file" name="call_logs_file" accept=".xlsx" class="vh">
+                    <svg class="ic" aria-hidden="true"><use href="#i-file-up"/></svg>
+                    <span class="drop-text">
+                      <span class="drop-title">Choose the call logs file</span>
+                      <span class="drop-sub">XLSX. Click to choose, or drop it here.</span>
+                    </span>
+                  </label>
+                </div>
+
+                <details class="advanced">
+                  <summary><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg>Diarization options</summary>
+                  <div class="field-group">
+                    <div class="field">
+                      <label class="label" for="ctx-template">Campaign context <span class="hint">optional</span></label>
+                      <span class="select-wrap">
+                        <select class="input" id="ctx-template" aria-describedby="ctx-note">
+                          <option value="none">None (default prompt)</option>
+                          <option value="custom">Custom</option>
+                        </select>
+                        <svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg>
+                      </span>
+                      <textarea class="input" id="campaign-context" name="campaign_context" rows="4" maxlength="5000"
+                                aria-label="Campaign context text" aria-describedby="ctx-note" hidden
+                                placeholder="Describe the campaign: what is offered, and what the call is trying to achieve."></textarea>
+                      <p class="meta" id="ctx-note">Templates come from the diarization module, so both apps offer the same list.</p>
+                    </div>
+                    <label class="field"><span class="label">Custom prompt <span class="hint">optional</span></span>
+                      <textarea class="input" name="user_prompt" rows="3" maxlength="5000"></textarea>
+                    </label>
+                    <label class="check">
+                      <input type="checkbox" name="use_full_name_hint" value="true">
+                      <span>Use the contact's full name as a speaker hint</span>
+                    </label>
+                  </div>
+                </details>
+
+                <div class="form-section" id="analysis-section">
+                  <div class="field">
+                    <span class="label" id="analysis-label">LLM post call analysis</span>
+                    <div class="segmented" role="radiogroup" aria-labelledby="analysis-label">
+                      <label><input type="radio" name="analysis_mode" value="powerapps"><span>PowerApps (automatic)</span></label>
+                      <label><input type="radio" name="analysis_mode" value="manual" checked><span>Manual upload</span></label>
+                    </div>
+                  </div>
+
+                  <div id="rms-fields" class="field-group" hidden>
+                    <div class="field">
+                      <span class="label" id="rms-input-label">What to send</span>
+                      <div class="segmented" role="radiogroup" aria-labelledby="rms-input-label">
+                        <label><input type="radio" name="rms_input" value="run" checked><span>File 2 from this run</span></label>
+                        <label><input type="radio" name="rms_input" value="upload"><span>Upload a file</span></label>
+                      </div>
+                    </div>
+                    <label class="drop" id="rms-input-well" hidden>
+                      <input type="file" name="rms_input_file" accept=".xlsx,.csv" class="vh">
+                      <svg class="ic" aria-hidden="true"><use href="#i-file-up"/></svg>
+                      <span class="drop-text">
+                        <span class="drop-title">Choose the file to send to PowerApps</span>
+                        <span class="drop-sub">XLSX or CSV with a diarization_text column, such as a diarized file. Click to choose, or drop it here.</span>
+                      </span>
+                    </label>
+                    <div class="field-row">
+                      <label class="field"><span class="label">RMS team</span>
+                        <span class="select-wrap">
+                          <select class="input" name="rms_team" id="rms-team"></select>
+                          <svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg>
+                        </span>
+                      </label>
+                      <label class="field"><span class="label">Project ID</span>
+                        <input class="input" name="rms_project_id" id="rms-project" inputmode="numeric" pattern="[0-9]+" autocomplete="off">
+                      </label>
+                    </div>
+                    <div class="field-row">
+                      <label class="field"><span class="label">Responsible person</span>
+                        <input class="input" name="rms_responsible_person" id="rms-person" autocomplete="off" placeholder="The team's RMS login">
+                      </label>
+                      <label class="field"><span class="label">Postfix <span class="hint">must contain fields_tag=</span></span>
+                        <input class="input mono-input" name="rms_postfix" id="rms-postfix" autocomplete="off" placeholder="fields_tag=text">
+                      </label>
+                    </div>
+                    <label class="field"><span class="label">Prefix <span class="hint">the PowerApps link</span></span>
+                      <input class="input mono-input" name="rms_prefix" id="rms-prefix" autocomplete="off" placeholder="https://make.powerapps.com/environment/…">
+                    </label>
+                    <p class="note" id="rms-note">
+                      <svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>
+                      <span id="rms-note-text"></span>
+                    </p>
+                  </div>
+                </div>
+
+                <div class="form-foot">
+                  <p id="form-error" class="form-error" role="alert" hidden></p>
+                  <button type="submit" class="btn primary" id="start-btn">
+                    <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span class="btn-label">Start run</span>
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel span-5" aria-labelledby="how-title">
+              <div class="panel-head"><h2 id="how-title">How a run works</h2></div>
+              <ol class="how">
+                <li><b>Call logs</b><span>Exported from the Data Portal, or the file you upload.</span><span class="tag" data-tone="neutral">Automatic</span></li>
+                <li><b>Diarization</b><span>The diarization module separates the speakers in each recording.</span><span class="tag" data-tone="neutral">Automatic</span></li>
+                <li id="how-analysis"><b>LLM post call analysis</b><span class="how-text">You run the analysis on file 2 and upload the result. The run waits for you here.</span><span class="tag" data-tone="accent">Manual</span></li>
+                <li><b>Post Call Analysis file</b><span>post_call_file_prep combines files 1 to 3 into the final workbook.</span><span class="tag" data-tone="neutral">Automatic</span></li>
+              </ol>
+            </section>
+          </div>
+        </section>
+
+        <!-- Run -->
+        <section id="run-view" aria-labelledby="run-title" hidden>
+          <div class="page-head">
+            <div class="ph-main">
+              <h1 id="run-title"></h1>
+              <p id="run-meta" class="page-context"><span id="meta-main"></span><span class="sep" aria-hidden="true">·</span><span id="run-asof" class="asof"></span></p>
+            </div>
+            <div class="ph-actions">
+              <button id="cancel-btn" class="btn danger" type="button" hidden>
+                <svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg><span>Cancel run</span></button>
+              <button id="retry-btn" class="btn primary" type="button" hidden>
+                <svg class="ic" aria-hidden="true"><use href="#i-retry"/></svg><span>Retry from failed step</span></button>
+            </div>
+          </div>
+
+          <div id="verdict" class="strip"></div>
+
+          <section class="panel" aria-labelledby="pipe-title">
+            <div class="panel-head">
+              <h2 id="pipe-title">Pipeline</h2>
+              <span id="pipe-summary" class="meta"></span>
+            </div>
+            <div id="big-rail" class="steprail lg" role="group" aria-label="Run steps"></div>
+            <ol id="steps" class="steps"></ol>
+          </section>
+
+          <section class="panel log-panel" aria-labelledby="log-title">
+            <div class="panel-head">
+              <h2 id="log-title">Activity log</h2>
+              <span id="log-count" class="meta"></span>
+            </div>
+            <div id="log" class="log" tabindex="0" aria-label="Activity log"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="cd-title" aria-describedby="cd-body">
+    <form method="dialog">
+      <h2 id="cd-title">Cancel this run?</h2>
+      <p id="cd-body">The run stops where it is. A running diarization job or PowerApps task is cancelled too. You can retry it later from the step that stopped.</p>
+      <div class="dialog-actions">
+        <button class="btn secondary" value="no" autofocus>Keep running</button>
+        <button class="btn danger" value="yes">Cancel run</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="step-tpl">
+    <li class="step">
+      <div class="step-main">
+        <div class="step-head">
+          <h3 class="step-title"></h3>
+          <span class="tag step-tag"></span>
+        </div>
+        <p class="step-sub meta"></p>
+        <p class="step-msg"></p>
+        <dl class="kv"></dl>
+        <div class="extra"></div>
+      </div>
+      <div class="step-progress">
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span class="bar-fill"></span></div>
+        <span class="pct"></span>
+      </div>
+    </li>
+  </template>
+
+  <script src="/app.js"></script>
+</body>
+</html>
